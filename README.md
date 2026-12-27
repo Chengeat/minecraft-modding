@@ -2,7 +2,7 @@
 
 A ready-to-use Agent Skill for creating, modifying, debugging, and porting Minecraft Java Edition mods. It supports NeoForge, Fabric, and Forge 1.20.1, and covers block/item registration, event and network sync, DataGen, crash triage, and version migration.
 
-中文说明请见 [README_ZH.md](./README_ZH.md)。
+中文说明请见 [README_ZH.md](./README_ZH.md) 
 
 ## Supported platforms
 
