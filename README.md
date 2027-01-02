@@ -27,10 +27,10 @@ Copy this folder into your skills directory so the agent can discover it:
 
 ```bash
 # User-level skill (all projects)
-cp -r ./minecraft-modding ~/.workbuddy/skills/minecraft-modding
+cp -r ./minecraft-modding ./.agent/skills/minecraft-modding
 
 # Or project-level skill (this repository only)
-cp -r ./minecraft-modding ./.workbuddy/skills/minecraft-modding
+cp -r ./minecraft-modding ./.agent/skills/minecraft-modding
 ```
 
 Then start a task with any of these prompts:

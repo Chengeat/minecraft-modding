@@ -27,10 +27,10 @@ Minecraft 自 26.1（2026-03）起改用日历版本号。1.21.x 视为上一代
 
 ```bash
 # 用户级 Skill（所有项目可用）
-cp -r ./minecraft-modding ~/.workbuddy/skills/minecraft-modding
+cp -r ./minecraft-modding ./.agnet/skills/minecraft-modding
 
 # 或项目级 Skill（仅当前仓库可用）
-cp -r ./minecraft-modding ./.workbuddy/skills/minecraft-modding
+cp -r ./minecraft-modding ./.agent/skills/minecraft-modding
 ```
 
 然后用下面任意说法开始任务：
