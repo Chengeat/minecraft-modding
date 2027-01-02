@@ -1,6 +1,6 @@
 ---
 name: minecraft-modding
-description: 当用户创建、修改、调试或迁移 Minecraft Java 版模组时使用本 Skill。覆盖 NeoForge、Fabric 与 Forge 1.20.1 平台，任务类型包括方块/物品注册、事件与网络同步、DataGen 资源生成、崩溃日志排查、跨版本移植。典型触发语句："帮我加一个自定义方块""这个 NeoForge 模组启动就崩溃""把 Forge 1.20.1 的模组迁到 NeoForge 1.21.x""用 Fabric 做一个客户端 HUD""给物品加网络同步""跑一下 DataGen 生成模型""这个 payload 解码失败怎么查"。只要任务涉及 Java/Kotlin 模组源码、加载器 API、注册表、mixin 或 gradle 构建配置，就应触发；纯数据包、Bukkit/Paper 插件、命令脚本、仅修改 JSON 而不涉及 Java 代码的任务不触发。Use this skill when creating, modifying, debugging, or porting Minecraft Java mods on NeoForge, Fabric, or Forge 1.20.1, including block/item registration, event and network sync, DataGen, crash triage, and version migration. 英文触发场景：add a custom block、my NeoForge mod crashes on startup、port my Forge 1.20.1 mod to NeoForge 1.21.x、make a Fabric client HUD、add network sync to an item、run DataGen to generate models、payload decode failed。Skip for pure data packs, Bukkit/Paper plugins, shell scripts, or JSON-only edits with no Java code.
+description: 当用户创建、修改、调试或迁移 Minecraft Java 版模组时使用本 Skill。覆盖 NeoForge、Fabric 与 Forge，版本包括 26.x、1.21.x，以及低版本线 1.20.x、1.19.x / 1.18.x、1.16.5、1.12.2；任务类型包括方块/物品注册、事件与网络同步、DataGen 资源生成、崩溃日志排查、跨版本与跨代移植。典型触发语句："帮我加一个自定义方块""这个 NeoForge 模组启动就崩溃""把 Forge 1.20.1 的模组迁到 NeoForge 1.21.x""用 Fabric 做一个客户端 HUD""给物品加网络同步""跑一下 DataGen 生成模型""这个 payload 解码失败怎么查""修一下这个 1.16.5 的 Forge 模组""把 1.19.2 的 Fabric 模组升到 1.20.1""1.12.2 模组怎么迁到 1.16.5"。只要任务涉及 Java/Kotlin 模组源码、加载器 API、注册表、mixin 或 gradle 构建配置，就应触发；纯数据包、Bukkit/Paper 插件、命令脚本、仅修改 JSON 而不涉及 Java 代码的任务不触发。Use this skill when creating, modifying, debugging, or porting Minecraft Java mods on NeoForge, Fabric, or Forge across 26.x, 1.21.x, 1.20.x, 1.19.x / 1.18.x, 1.16.5, and 1.12.2, including block/item registration, event and network sync, DataGen, crash triage, and version migration. 英文触发场景：add a custom block、my NeoForge mod crashes on startup、port my Forge 1.20.1 mod to NeoForge 1.21.x、make a Fabric client HUD、add network sync to an item、run DataGen to generate models、payload decode failed、fix my 1.16.5 Forge mod、port my 1.19.2 Fabric mod、update my 1.12.2 mod to 1.16.5。Skip for pure data packs, Bukkit/Paper plugins, shell scripts, or JSON-only edits with no Java code.
 agent_created: true
 ---
 
@@ -8,20 +8,32 @@ agent_created: true
 
 ## 1. Overview 与平台矩阵
 
-本 Skill 把"识别平台与版本 → 按需加载对应 reference → 实现最小垂直切片 → 构建验证"固化为固定流程。核心目标是阻止凭记忆混用 API：NeoForge、Fabric、Forge 1.20.1 的类名、事件总线、网络栈和映射空间高度相似，但差异处会直接导致 `ClassNotFoundException`、`NoSuchFieldError` 或启动崩溃。
+本 Skill 把"识别平台与版本 → 按需加载对应 reference → 实现最小垂直切片 → 构建验证"固化为固定流程。核心目标是阻止凭记忆混用 API：NeoForge、Fabric、Forge 在同一代内类名、事件总线、网络栈和映射空间高度相似，但跨加载器、跨版本代的差异会直接导致 `ClassNotFoundException`、`NoSuchFieldError` 或启动崩溃。
 
-| 平台 | MC 版本 | Java | 构建系统 | 映射 | 元数据文件 | 状态 |
+| 平台 | MC 版本 | Java | 构建系统 | 映射 | 元数据文件（相对 `src/main/resources`） | 状态 |
 |---|---|---|---|---|---|---|
-| NeoForge（当前） | 26.1 / 26.2（日历版本号） | Java 21 | NeoForge MDK + Gradle（Groovy / Kotlin DSL） | Mojang official | `src/main/resources/neoforge.mods.toml` | 当前主线 |
-| NeoForge（1.21.x） | 1.21.1 / 1.21.4 / 1.21.8 | Java 21 | NeoForge MDK + Gradle | Mojang official | `src/main/resources/neoforge.mods.toml` | 上一代，生态最广 |
-| Fabric（当前） | 26.1 / 26.2 | Java 21 | Fabric Template + Loom | Yarn（可切 Mojang layered） | `src/main/resources/fabric.mod.json` | 当前主线 |
-| Fabric（1.21.x） | 1.21.1 / 1.21.4 / 1.21.8 | Java 21 | Fabric Template + Loom | Yarn 优先 | `src/main/resources/fabric.mod.json` | 上一代，生态最广 |
-| Forge（legacy） | 1.20.1 | Java 17 | Forge MDK + Gradle | Mojang official (PFG) | `src/main/resources/META-INF/mods.toml` | 遗留维护分支 |
+| NeoForge（当前） | 26.1 / 26.2（日历版本号） | Java 21 | NeoForge MDK + Gradle（Groovy / Kotlin DSL） | Mojang official | `META-INF/neoforge.mods.toml` | 当前主线 |
+| NeoForge（1.21.x） | 1.21.1 / 1.21.4 / 1.21.8 | Java 21 | NeoForge MDK + Gradle | Mojang official | `META-INF/neoforge.mods.toml` | 上一代，生态最广 |
+| NeoForge（1.20.5–1.20.6） | 1.20.5 / 1.20.6 | Java 21 | NeoForge MDK（20.5.x / 20.6.x） | Mojang official | `META-INF/neoforge.mods.toml` | 通向 1.21 API 的过渡代 |
+| NeoForge（1.20.2–1.20.4） | 1.20.2 / 1.20.4 | Java 17 | NeoForge MDK（20.2.x / 20.4.x） | Mojang official | `META-INF/mods.toml` | 早期 legacy；1.20.4 仍常见 |
+| Fabric（当前） | 26.1 / 26.2 | Java 21 | Fabric Template + Loom | Yarn（可切 Mojang layered） | `fabric.mod.json` | 当前主线 |
+| Fabric（1.21.x） | 1.21.1 / 1.21.4 / 1.21.8 | Java 21 | Fabric Template + Loom | Yarn 优先 | `fabric.mod.json` | 上一代，生态最广 |
+| Fabric（1.20.5–1.20.6） | 1.20.5 / 1.20.6 | Java 21 | Fabric Template + Loom 1.7+ | Yarn 优先 | `fabric.mod.json` | 低版本桥接 |
+| Fabric（1.20.1–1.20.4） | 1.20.1 / 1.20.4 | Java 17 | Fabric Template + Loom 1.4–1.6 | Yarn 优先 | `fabric.mod.json` | 稳定 legacy |
+| Fabric（1.18.2–1.19.4） | 1.18.2 / 1.19.2 / 1.19.3 / 1.19.4 | Java 17 | Fabric Template + Loom | Yarn 优先 | `fabric.mod.json` | 常见旧版本目标 |
+| Fabric（1.16.5） | 1.16.5 | Java 8 | Fabric Template + Loom | Yarn 优先 | `fabric.mod.json` | Java 8 线 |
+| Forge（legacy 主线） | 1.20.1 | Java 17 | Forge MDK + ForgeGradle 6 | Mojang official | `META-INF/mods.toml` | Forge 生态最大 |
+| Forge（1.20.2–1.20.6） | 1.20.2 / 1.20.4 / 1.20.6 | Java 17 / 17 / 21 | Forge MDK（48.x / 49.x / 50.x） | Mojang official | `META-INF/mods.toml` | 官方有构建，生态极小；新项目不要选 |
+| Forge（1.18.2–1.19.4） | 1.18.2 / 1.19.2 / 1.19.4 | Java 17 | Forge MDK（40.x–45.x） | Mojang official | `META-INF/mods.toml` | 旧版本目标 |
+| Forge（1.16.5） | 1.16.5 | Java 8 | Forge MDK（36.2.x，ForgeGradle 4/5） | Mojang official 或 MCP snapshot | `META-INF/mods.toml` | Java 8 线 |
+| Forge（1.12.2） | 1.12.2 | Java 8 | ForgeGradle 2.3 / 3.x（Forge 14.23.5.2859） | MCP（`stable_39` / snapshot） | `mcmod.info` | 远古 legacy，1.13+ 规则不适用 |
+| Forge（1.21–1.21.5） | 1.21 – 1.21.5 | Java 21 | Forge MDK（51.x–55.x） | Mojang official | `META-INF/mods.toml` | 官方有构建，生态小；本 Skill 未逐版本验证其 API |
 
 补充约定：
 
 - 自 26.1（2026-03）起 Minecraft Java 版改用日历版本号。26.x 仍沿用 1.21.x 后期确立的注册/网络/DataGen 形态，但映射与部分包名可能变化；**不要假设 1.21.x 代码可原样编译到 26.x**。
-- Forge 在本 Skill 中只覆盖 1.20.1。1.20.2 之后 Forge 与 NeoForge 分叉，1.20.1 是最后一条广泛使用的 Forge 路径。
+- **低于 1.21 的版本属于另一代，有独立 reference。** 按 [platform-matrix.md](./references/platform-matrix.md) 第 1 节的路由表选择：1.20.x → [legacy-1.20-api.md](./references/legacy-1.20-api.md)；1.18.2–1.19.4 → [legacy-1.19-1.18-api.md](./references/legacy-1.19-1.18-api.md)；1.16.5 → [legacy-1.16.5-api.md](./references/legacy-1.16.5-api.md)；1.12.2 → [forge-1.12.2-api.md](./references/forge-1.12.2-api.md)。禁止用"把 1.21 片段删一删"的方式推断低版本代码。
+- Forge 在 1.20.1 之后仍有构建（1.20.2–1.21.5），但生态很小；本 Skill 只对 1.20.1、1.16.5、1.12.2 与（部分）1.18.2–1.20.6 的 Forge API 做了核对。Forge 1.20.2+ 的网络细节与 Forge 1.21.x 以 Forge 官方文档与源码为准。
 - Architectury 等多加载器工程同时具备多套元数据文件，平台识别时以 `gradle.properties` 的 `platform` / `enabled_platforms` 和子项目结构为准，详见 [platform-matrix.md](./references/platform-matrix.md)。
 
 **硬性前置条件：写任何一行代码之前，必须先通过 `gradle.properties` 或 `build.gradle` 确认平台和版本。** 没有读到这两个文件时不得开始实现，不得用"看起来像 Fabric"作为依据。
@@ -62,6 +74,9 @@ agent_created: true
 | "写一个服务器插件的命令" | 不用 | Bukkit / Paper 生态 |
 | "模组启动就崩，帮我看日志" | 用 | 崩溃排查属于本 Skill |
 | "把 Forge 1.20.1 移植到 NeoForge" | 用 | 跨加载器迁移 |
+| "给这个 1.16.5 的 Forge 模组加个方块" | 用 | 低版本代：`AbstractBlock.Properties` + `DeferredRegister` + Java 8 |
+| "1.19.2 的 Fabric 模组编译不过" | 用 | 低版本 Fabric：1.19.3 是 `Registry.BLOCK` / `Registries.BLOCK` 的分界 |
+| "把 1.12.2 模组迁到 1.16.5" | 用 | 跨代迁移，接近重写，见 version-migration 第 7.1 节 |
 | "帮我写个自动重启服务器的脚本" | 不用 | 运维脚本 |
 | "生成一组战利品表 JSON" | 视情况 | 由 DataGen 产出则用；纯手写 JSON 则不用 |
 
@@ -98,9 +113,10 @@ grep -r "fabric" gradle.properties build.gradle build.gradle.kts settings.gradle
 
 | 平台 | 构建指纹 | 必须存在的元数据文件 | 常见入口类 |
 |---|---|---|---|
-| NeoForge | `net.neoforged.gradle.userdev` / `neoforge` 插件 | `src/main/resources/neoforge.mods.toml` | `@Mod` 标注的主类 |
+| NeoForge | `net.neoforged.gradle.userdev` / `neoforge` 插件 | `src/main/resources/META-INF/neoforge.mods.toml`（20.5+）；20.2–20.4 为 `META-INF/mods.toml` | `@Mod` 标注的主类 |
 | Fabric | `fabric-loom` 插件 | `src/main/resources/fabric.mod.json` | `fabric.mod.json` 的 `entrypoints.main` / `client` |
-| Forge 1.20.1 | `net.minecraftforge.gradle` 插件 | `src/main/resources/META-INF/mods.toml` | `@Mod` 标注的主类 |
+| Forge 1.13–1.20.6 | `net.minecraftforge.gradle` 插件 | `src/main/resources/META-INF/mods.toml` | `@Mod` 标注的主类 |
+| Forge 1.12.2 | ForgeGradle 2.3 / 3.x，`version = "1.12.2-14.23.5.2859"` | `src/main/resources/mcmod.info`（没有 `mods.toml`） | `@Mod(modid = ..., acceptedMinecraftVersions = "[1.12,1.13)")` |
 | Architectury | `architectury-plugin` + 多子项目 | 各子项目各有一套上述文件 | 各子项目独立入口 |
 
 ### 3.4 提取版本信息
@@ -114,14 +130,16 @@ grep -r "fabric" gradle.properties build.gradle build.gradle.kts settings.gradle
 把识别结论写成固定格式，后续每一步都引用它，避免中途遗忘：
 
 ```text
-平台：NeoForge / Fabric / Forge 1.20.1 / Architectury（多平台）
-MC 版本：<从 minecraft_version 读取>
-加载器版本：<从 loader_version / neoforge_version / fabric_loader_version 读取>
-映射：<Yarn / Mojang official>
-Java：<17 / 21>
-模组 ID：<从 mod_id 读取>
+平台：NeoForge / Fabric / Forge / Architectury（多平台）
+版本代：1.12.2 / 1.16.5 / 1.18-1.19 / 1.20.x / 1.21.x / 26.x
+MC 版本：<从 minecraft_version / mc_version / build.gradle / mcmod.info 读取>
+加载器版本：<从 loader_version / neoforge_version / neo_version / forge_version / fabric_loader_version 读取>
+映射：<Yarn / Mojang official / MCP snapshot 或 stable_39>
+Java：<8 / 17 / 21>
+模组 ID：<从 mod_id 或元数据文件读取>
 元数据文件：<实际存在的文件路径>
 源码集：<main / main+client / common+平台子项目>
+参考文件：<legacy-1.20-api.md / legacy-1.19-1.18-api.md / legacy-1.16.5-api.md / forge-1.12.2-api.md / neoforge-api.md / fabric-api.md>
 判断依据：<命中的 grep 关键字或构建插件坐标>
 ```
 
@@ -138,6 +156,10 @@ Java：<17 / 21>
 | NeoForge 专属 API | 平台为 NeoForge，需要入口/注册/事件/DataGen/网络细节 | [neoforge-api.md](./references/neoforge-api.md) |
 | Fabric 专属 API | 平台为 Fabric，需要入口/注册/事件/DataGen/网络/mixin 细节 | [fabric-api.md](./references/fabric-api.md) |
 | Forge 1.20.1 路径 | 平台为 Forge 1.20.1，或需要区分它与 NeoForge | [forge-1.20.1-api.md](./references/forge-1.20.1-api.md) |
+| 1.20.x 低版本（Fabric 1.20.x / NeoForge 1.20.2–1.20.6 / Forge 1.20.2–1.20.6） | 项目在 MC 1.20.1–1.20.6 且不是 Forge 1.20.1 | [legacy-1.20-api.md](./references/legacy-1.20-api.md) |
+| 1.19.x / 1.18.x 低版本（Forge + Fabric） | 项目在 MC 1.18.2–1.19.4 | [legacy-1.19-1.18-api.md](./references/legacy-1.19-1.18-api.md) |
+| 1.16.5 低版本（Forge + Fabric） | 项目在 MC 1.16.5（Java 8 线） | [legacy-1.16.5-api.md](./references/legacy-1.16.5-api.md) |
+| Forge 1.12.2 | 项目在 MC 1.12.2（扁平化前、MCP、`mcmod.info`） | [forge-1.12.2-api.md](./references/forge-1.12.2-api.md) |
 | 注册模式对比 | 注册方块/物品及配套资源时 | [registration-patterns.md](./references/registration-patterns.md) |
 | 网络与事件对比 | 实现网络同步或事件订阅时 | [networking-and-events.md](./references/networking-and-events.md) |
 | DataGen 与资源 | 生成语言/模型/配方/战利品表/标签时 | [datagen-and-assets.md](./references/datagen-and-assets.md) |
@@ -158,6 +180,8 @@ Java：<17 / 21>
 | 新增网络包 | project-context → networking-and-events → 平台 API → payload 模板 |
 | 启动崩溃 | project-context → debugging-and-crash-triage → 平台 API |
 | 跨版本移植 | platform-matrix → version-migration → project-context → 平台 API |
+| 低版本项目（MC < 1.21） | platform-matrix → 对应版本代文件（legacy-1.20 / legacy-1.19-1.18 / legacy-1.16.5 / forge-1.12.2）→ project-context → registration-patterns / networking-and-events（只取跨加载器模式） |
+| 跨代移植（如 1.12.2 → 1.16.5 → 1.20.1） | platform-matrix → version-migration 第 7 节 → project-context → 目标版本代文件 |
 | DataGen 生成 | project-context → datagen-and-assets → 平台 API |
 | 多加载器工程 | platform-matrix → project-context → 各平台 API 与跨加载器主题文件 |
 
@@ -226,7 +250,7 @@ Java：<17 / 21>
 
 ```bash
 ./gradlew build
-./gradlew runData        # NeoForge
+./gradlew runData        # NeoForge / Forge 1.13+（1.12.2 没有）
 ./gradlew runDatagen     # Fabric
 ./gradlew runClient
 ./gradlew runServer      # 需要验证 dedicated server 时
@@ -251,17 +275,19 @@ Java：<17 / 21>
 以下条目绝对不能违反：
 
 1. **不要凭记忆写 API。** 每个类名、方法签名、包名都必须从 pinned 版本和 mappings 推导，或从本 Skill 的 reference 中核对。参考代码若与项目版本不符，以项目版本为准。
-2. **不要混用不同 MC 版本的注册 API。** 1.20.1 的 `new ResourceLocation(...)` 不能用于 1.21+；1.21+ 的 `ResourceLocation.fromNamespaceAndPath(...)` 不能用于 1.20.1。
-3. **不要把 NeoForge 代码用到 Forge 1.20.1。** 两者元数据文件、事件总线、网络栈、DeferredRegister 工厂方法都不同。先读 [forge-1.20.1-api.md](./references/forge-1.20.1-api.md)。
+2. **不要混用不同 MC 版本的注册 API。** 会直接编译失败的边界：`new ResourceLocation(...)` 在 1.20.4 及以前可用、1.20.5 起构造器不再公开（1.21+ 用 `ResourceLocation.fromNamespaceAndPath(...)`）；`DeferredBlock` / `DeferredItem` / `createBlocks` 仅 NeoForge 1.20.2+ 有（Forge 永远没有）；`Registry.BLOCK`（1.19.2 及以前）对 `Registries.BLOCK`（1.19.3+ Yarn）；`AbstractBlock.Properties`（1.16.5）对 `BlockBehaviour.Properties`（1.17+）；`PacketBuffer`（1.16.5）对 `FriendlyByteBuf`（1.17+）；`Item.Properties().tab(...)` 在 1.19.3 被移除。
+3. **不要把 NeoForge 代码用到 Forge，也不要把 Forge 代码用到 NeoForge。** 两者元数据文件、事件总线、网络栈、DeferredRegister 工厂方法都不同。Forge 1.20.1 先读 [forge-1.20.1-api.md](./references/forge-1.20.1-api.md)；Forge 1.16.5 / 1.12.2 读对应版本代文件。
 4. **客户端专属代码不得出现在 common/server 初始化路径。** 禁止在 common 或 server 源码集引用 `MinecraftClient` / `Minecraft` 实例、渲染类、GUI 类。用 `@Environment(EnvType.CLIENT)`、`Dist.CLIENT` 或源码集隔离。
-5. **不要假设映射空间一致。** Yarn 与 Mojang 的类名/方法名不同；读 `gradle.properties` 的 `mappings` 后再决定用 `Identifier` 还是 `ResourceLocation`、`getWorld()` 还是 `level()`。
+5. **不要假设映射空间一致。** Yarn 与 Mojang 的类名/方法名不同；读 `gradle.properties` 的 `mappings` 后再决定用 `Identifier` 还是 `ResourceLocation`、`getWorld()` 还是 `level()`。1.12.2 或 MCP snapshot 项目的方法名还随 snapshot 变化（`setTranslationKey` 对 `setUnlocalizedName`）。
 6. **服务端保持权威。** 客户端发来的 payload 一律视为不可信数据，先校验范围、权限和状态，再修改世界。不要相信客户端传来的坐标、数量或玩家身份。
-7. **不要在 Netty 网络线程上直接操作世界或渲染。** NeoForge 用 `context.enqueueWork(...)`，Fabric 用 `context.server().execute(...)` / `context.client().execute(...)`。
-8. **不要跳过 DataGen 直接手写大量 JSON。** 手写资源容易与注册表 ID 脱节；DataGen 保证 ID 一致并可复现。
+7. **不要在 Netty 网络线程上直接操作世界或渲染。** NeoForge 20.4 及以前：`context.workHandler().submitAsync(...)`；NeoForge 20.5+：`context.enqueueWork(...)`（默认已在主线程）；Forge：`ctx.get().enqueueWork(...)` 并 `setPacketHandled(true)`；Forge 1.12.2：`MinecraftServer.addScheduledTask(...)` / `Minecraft.getMinecraft().addScheduledTask(...)`；Fabric 1.20.5+：`context.server().execute(...)` / `context.client().execute(...)`。
+8. **不要跳过 DataGen 直接手写大量 JSON。** 手写资源容易与注册表 ID 脱节；DataGen 保证 ID 一致并可复现。例外：1.12.2 根本没有 DataGen，1.16.5 的 Fabric 项目也常未接入，这两处允许手写，但路径必须按版本代文件核对。
 9. **不要在没有观察日志的情况下"试一下改改"。** 每次修改都要有明确的错误特征作为依据。
-10. **不要使用被弃用的旧 API 而不标注版本。** 例如 1.20.5 之前的 Fabric 网络 API（`PacketByteBuf` + `Identifier`）与 1.20.5+ 的 `CustomPayload` + `StreamCodec` 完全不同；引用旧写法必须显式标注版本范围。
+10. **不要使用被弃用的旧 API 而不标注版本。** 例如 1.20.5 之前的 Fabric 网络 API（`PacketByteBuf` + `Identifier`）与 1.20.5+ 的 `CustomPayload` + `StreamCodec`；NeoForge 20.4 的 `RegisterPayloadHandlerEvent` + `IPayloadRegistrar` 与 20.5+ 的 `RegisterPayloadHandlersEvent` + `PayloadRegistrar`；Forge `SimpleChannel`（1.13–1.20.6）与 1.12.2 的 `SimpleNetworkWrapper`。引用旧写法必须显式标注版本范围。
 11. **不要修改本 Skill 的 reference 文件来适配某个项目。** 项目特有结论写进项目记忆，reference 保持平台通用性。
 12. **不要覆盖用户已有的同类实现。** 先读现有代码，增量修改；除非用户明确要求重写。
+13. **不要用相邻版本估算低版本 API。** 真正的断点是 1.12.2 → 1.13、1.16.5 → 1.17、1.19.2 → 1.19.3、1.20.1 → 1.20.2（NeoForge 注册表重写）、1.20.4 → 1.20.5（Java 21、数据组件、`StreamCodec`、`neoforge.mods.toml`）、1.21.x → 26.x。复制任何片段前先确认项目落在断点哪一侧。
+14. **不要给 1.12.2 或 1.16.5 套现代 Java 与现代资源布局。** 1.12.2 / 1.16.5 是 Java 8（没有 `record`、`var`、`List.of`）；1.12.2 的配方与战利品表在 `assets/<modid>/recipes/`、`assets/<modid>/loot_tables/`，语言是 `lang/en_us.lang`，纹理目录是复数 `textures/blocks/` 与 `textures/items/`，元数据是 `mcmod.info`，侧别注解是 `@SideOnly(Side.CLIENT)`。1.16.5 用现代 `data/` 布局，但类名是 1.16 那一套。
 
 ### 6.1 违反约束的典型后果
 
@@ -272,6 +298,8 @@ Java：<17 / 21>
 | NeoForge 代码用到 Forge 1.20.1 | 元数据解析失败、启动被拒绝 |
 | 客户端代码进入 common 路径 | 专用服务端 `NoClassDefFoundError` |
 | 混用映射空间 | 全局编译错误，逐个改会引入新错误 |
+| 用 1.21 片段拼凑低版本 | 缺类（`DeferredBlock`、`CustomPayload`、`DataComponentType`）或包名错误，几十个编译错误 |
+| 在 1.12.2 / 1.16.5 用 Java 17/21 语法 | 构建期 `invalid source release` / 运行期 `UnsupportedClassVersionError` |
 | 客户端 payload 直接改世界 | 作弊漏洞、世界状态损坏 |
 | 网络线程操作世界 | 并发修改异常、随机崩溃 |
 | 跳过 DataGen 手写大量 JSON | ID 漂移、资源缺失 |
@@ -288,6 +316,10 @@ Minecraft 每次大版本发布后，按以下清单更新本 Skill，避免整�
 | [neoforge-api.md](./references/neoforge-api.md) | 注册工厂、事件总线、DataGen、payload 注册签名 | NeoForge 更新 API 时 |
 | [fabric-api.md](./references/fabric-api.md) | entrypoint、Loom 配置、网络与 DataGen API | Fabric API 大版本时 |
 | [forge-1.20.1-api.md](./references/forge-1.20.1-api.md) | 仅在新增 Forge 版本分支时扩展，1.20.1 内容保持不变 | 新增 Forge 支持版本时 |
+| [legacy-1.20-api.md](./references/legacy-1.20-api.md) | Fabric 1.20.x、NeoForge 20.2/20.4/20.6、Forge 48–50 的边界与 Java 21 切换 | 1.20.x API 或 NeoForge 20.x 行为变化时 |
+| [legacy-1.19-1.18-api.md](./references/legacy-1.19-1.18-api.md) | Forge 40.x–45.x、Fabric 1.18.2–1.19.4、1.19.3 注册表/标签页断点 | 新增 1.18/1.19 分支时 |
+| [legacy-1.16.5-api.md](./references/legacy-1.16.5-api.md) | Forge 36.2.x、Fabric 1.16.5、Java 8 限制、1.16→1.17 重命名 | 新增 1.16.5 分支时 |
+| [forge-1.12.2-api.md](./references/forge-1.12.2-api.md) | ForgeGradle 2.3/3.x、MCP 名称、`mcmod.info`、1.13 前资源布局 | 新增 1.12.2 分支时 |
 | [version-migration.md](./references/version-migration.md) | 新增一段源版本 → 目标版本的断裂点清单 | 每个 MC 大版本 |
 | [registration-patterns.md](./references/registration-patterns.md) | 新注册对象类型、新配套资源要求 | 新增注册类型时 |
 | [networking-and-events.md](./references/networking-and-events.md) | payload 大小限制、线程模型、事件类变化 | 网络栈变化时 |

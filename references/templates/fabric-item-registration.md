@@ -3,7 +3,7 @@
 这个模板提供 Fabric 下普通物品 + 创造模式标签页 + 配套资源的最小可运行骨架，可直接复制后替换 `example_mod` 与 `example_item`。
 
 **适用平台**：Fabric + Fabric API
-**适用 MC 版本**：1.21.x / 26.x
+**适用 MC 版本**：1.20.5 – 1.21.x 与 26.x（1.20.1–1.20.4 的旧网络与 `new Identifier(...)` 写法见 [legacy-1.20-api.md](../legacy-1.20-api.md)）
 **映射**：默认 Yarn；切换到 Mojang 映射时按文末替换表处理
 
 ## 1. 物品注册

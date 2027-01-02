@@ -145,11 +145,22 @@ java.lang.ClassNotFoundException: net.minecraft.util.Identifier   (在 Mojang �
 ### 排查步骤
 
 1. `NoSuchMethodError` / `NoSuchFieldError`：说明编译期与运行期 API 不一致。核对 `gradle.properties` 的 `minecraft_version` 与依赖版本。
-2. `UnsupportedClassVersionError`：检查 Java toolchain。MC 1.21+ 需要 Java 21，Forge 1.20.1 使用 Java 17。
+2. `UnsupportedClassVersionError`：检查 Java toolchain。MC 1.12.2 / 1.16.5 需要 Java 8，1.18–1.20.4 需要 Java 17，1.20.5+ 需要 Java 21。
 3. `ClassNotFoundException` 且类名属于另一映射空间：确认项目 mappings 设置，全局替换，不要局部混用。
 4. 检查元数据中的依赖版本区间是否排除了当前加载器版本。
 5. 检查是否把 Forge 1.20.1 的依赖写进 NeoForge 项目（或反之）。
 6. 清理构建缓存后重新构建：`./gradlew clean build --refresh-dependencies`。
+
+### 7.1 低版本特有签名
+
+| 日志 / 编译特征 | 含义 | 处理 |
+|---|---|---|
+| `invalid source release: 17`（或 21） | 项目 toolchain 高于版本代要求 | 1.12.2 / 1.16.5 用 Java 8，1.18–1.20.4 用 17，1.20.5+ 用 21 |
+| `package net.minecraft.world.level does not exist`（1.16.5 工程） | 用了 1.17+ 包名 | 改 `net.minecraft.block.*` / `net.minecraft.item.*` / `net.minecraft.world.World` |
+| `cannot find symbol: DeferredRegister`（1.12.2 工程） | 用了 1.13+ API | 改 `RegistryEvent.Register` + `setRegistryName` |
+| `NoSuchFieldError: Item$Properties.tab`（1.19.3+） | 标签页写法过时 | 改用创造模式标签页事件 |
+| `InvalidInjectionException` + `compatibilityLevel` 报错 | mixin 级别与 Java 不符 | 1.16.5 用 `JAVA_8`，1.18+ 用 `JAVA_17`，1.21+ 用 `JAVA_21` |
+| 启动器提示 `Mod file ... missing mods.toml` / 模组列表空白 | 元数据文件名或路径不对 | 1.12.2 用 `mcmod.info`；1.13–1.20.6 用 `META-INF/mods.toml`；NeoForge 20.5+ 用 `META-INF/neoforge.mods.toml` |
 
 ## 8. 通用排查清单
 

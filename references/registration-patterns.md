@@ -1,10 +1,10 @@
 # 注册模式对比
 
-这个文件用于跨加载器注册方块、物品及其配套资源时，对比三种平台的写法差异，并列出每个注册对象必须配齐的资源，避免注册成功但游戏内表现缺失。
+这个文件用于跨加载器注册方块、物品及其配套资源时，对比三种平台的写法差异，并列出每个注册对象必须配齐的资源，避免注册成功但游戏内表现缺失。低版本（1.20.4 及更早、1.16.5、1.12.2）的注册骨架分别见 [legacy-1.20-api.md](./legacy-1.20-api.md)、[legacy-1.19-1.18-api.md](./legacy-1.19-1.18-api.md)、[legacy-1.16.5-api.md](./legacy-1.16.5-api.md)、[forge-1.12.2-api.md](./forge-1.12.2-api.md)。
 
 ## 1. 注册 API 对照
 
-| 项 | NeoForge 1.21+ | Fabric 1.21+（Yarn） | Forge 1.20.1 |
+| 项 | NeoForge 1.20.2+（含 1.21.x） | Fabric 1.21+（Yarn） | Forge 1.20.1 |
 |---|---|---|---|
 | 方块注册容器 | `DeferredRegister.createBlocks(MODID)` | 无容器，直接 `Registry.register` | `DeferredRegister.create(ForgeRegistries.BLOCKS, MODID)` |
 | 物品注册容器 | `DeferredRegister.createItems(MODID)` | 无容器，直接 `Registry.register` | `DeferredRegister.create(ForgeRegistries.ITEMS, MODID)` |
@@ -14,11 +14,11 @@
 | 方块物品 | `new BlockItem(block, new Item.Properties())` | `new BlockItem(block, new Settings())` | `new BlockItem(block, new Item.Properties())` |
 | 资源命名空间 | `MODID` | `MODID`（`Identifier.of(MODID, path)`） | `MODID` |
 
-**版本约束**：`DeferredBlock` / `DeferredItem` 属于 NeoForge 1.21+；Forge 1.20.1 用 `RegistryObject`。26.x 沿用 Deferred 体系但需核对 MDK 模板。
+**版本约束**：`DeferredBlock` / `DeferredItem` / `createBlocks` / `createItems` / `DeferredHolder` 自 NeoForge 1.20.2 起存在（20.2 注册表重写）；Forge 任何版本都是 `DeferredRegister.create(ForgeRegistries.X, MODID)` + `RegistryObject`（1.16.5 的方块属性是 `AbstractBlock.Properties`）；Fabric 1.19.3 起用 `Registries`、1.19.2 及更早用 `Registry`；Forge 1.12.2 不是 DeferredRegister，而是 `RegistryEvent.Register` + `setRegistryName`；26.x 沿用 Deferred 体系但需核对 MDK 模板。
 
 ## 2. 最小注册骨架对比
 
-### 2.1 NeoForge 1.21.4+
+### 2.1 NeoForge 1.20.2+（含 1.21.x）
 
 ```java
 public final class ModBlocks {
@@ -118,7 +118,18 @@ public final class ModBlocks {
 }
 ```
 
-注意：Forge 1.20.1 的 `DeferredRegister.Blocks` 创建的仍是 `RegistryObject<T>`，不是 NeoForge 的 `DeferredBlock<T>`；不要直接复制 NeoForge 的返回类型声明。
+注意：Forge 1.20.1 的 `DeferredRegister.Blocks` 创建的仍是 `RegistryObject<T>`，不是 NeoForge 的 `DeferredBlock<T>`；不要直接复制 NeoForge 的返回类型声明。Forge 1.18.2–1.20.6 的注册骨架与此同形（属性写法见 [legacy-1.19-1.18-api.md](./legacy-1.19-1.18-api.md)）；Forge 1.16.5 把 `BlockBehaviour.Properties.of(Material.X)` 换成 `AbstractBlock.Properties.of(Material.X)`。
+
+### 2.4 版本代差异速记
+
+| 版本代 | 方块注册 | 物品注册 | 资源路径 |
+|---|---|---|---|
+| NeoForge 1.20.2+ / 1.21.x | `DeferredRegister.createBlocks(MODID)` → `DeferredBlock<T>` | `DeferredRegister.createItems(MODID)` → `DeferredItem<T>` | 见第 3、4 节 |
+| Fabric 1.19.3+ | `Registry.register(Registries.BLOCK, ...)` | `Registry.register(Registries.ITEM, ...)` | 见第 3、4 节 |
+| Fabric 1.18.2–1.19.2 | `Registry.register(Registry.BLOCK, ...)` | `Registry.register(Registry.ITEM, ...)` | 见第 3、4 节 |
+| NeoForge 1.20.2–1.20.4 | `createBlocks` 可用，但元数据是 `META-INF/mods.toml` | 同左 | 见第 3、4 节 |
+| Forge 1.13–1.20.6 | `DeferredRegister.create(ForgeRegistries.BLOCKS, MODID)` → `RegistryObject<T>` | 同左 | 见第 3、4 节 |
+| Forge 1.12.2 | `RegistryEvent.Register<Block>` + `setRegistryName` | `RegistryEvent.Register<Item>` | 配方/战利品表在 `assets/<modid>/`，语言是 `en_us.lang`，纹理目录为 `textures/blocks/`、`textures/items/`（详见 [forge-1.12.2-api.md](./forge-1.12.2-api.md) 第 6 节） |
 
 ## 3. 方块配套资源清单
 
@@ -146,9 +157,10 @@ public final class ModBlocks {
 
 ## 5. 创造模式标签页
 
-- NeoForge 1.21+：`DeferredRegister.create(CreativeModeTabs.MOD_TABS, MODID)` 创建标签页，用 `BuildCreativeModeTabContentsEvent` 添加条目。
-- Fabric 1.21+：`ItemGroupEvents.modifyEntriesEvent(ItemGroups.BUILDING_BLOCKS).register(entries -> entries.add(...))`。Yarn 映射下为 `ItemGroupEvents` / `ItemGroups`。
-- Forge 1.20.1：`DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID)` + `CreativeModeTab` 构建器 + `CreativeModeTabEvent.Register`。
+- NeoForge 1.20.2+（含 1.21.x）：`DeferredRegister.create(CreativeModeTabs.MOD_TABS, MODID)` 创建标签页，用 `BuildCreativeModeTabContentsEvent` 添加条目。
+- Fabric 1.19.3+（含 1.21.x）：`ItemGroupEvents.modifyEntriesEvent(ItemGroups.BUILDING_BLOCKS).register(entries -> entries.add(...))`。Yarn 映射下为 `ItemGroupEvents` / `ItemGroups`（1.19.2 及更早是 `ItemGroup` + `FabricItemGroupBuilder.build`，`Item.Settings().group(...)`）。
+- Forge 1.19.3–1.20.1：`DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID)` + `CreativeModeTab` 构建器 + `CreativeModeTabEvent.Register` / `CreativeModeTabEvent.BuildContents`；1.19.2 及更早用 `Item.Properties().tab(ItemGroup.TAB_*)`。
+- Forge 1.12.2：`setCreativeTab(CreativeTabs.BUILDING_BLOCKS)`，无注册表标签页。
 
 不要在 common 源码集中直接引用客户端专用的标签页图标或渲染类。
 

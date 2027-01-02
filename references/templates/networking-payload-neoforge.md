@@ -3,8 +3,8 @@
 这个模板提供 NeoForge 下一个双向 payload 的最小可运行骨架：定义、注册、收发、错误处理，可直接复制后修改字段名。
 
 **适用平台**：NeoForge
-**适用 MC 版本**：1.21.4 / 1.21.8 / 26.x
-**不适用**：1.21.0–1.21.3（使用 `RegisterPayloadHandlerEvent` / `IPayload` 旧 API）、1.20.x（使用 `SimpleChannel`）
+**适用 MC 版本**：NeoForge 1.20.5 – 1.21.8 与 26.x（`RegisterPayloadHandlersEvent` 复数 + `PayloadRegistrar` + `StreamCodec` 自 NeoForge 20.5 起）
+**不适用**：NeoForge 20.2–20.4（第一版 payload API：`RegisterPayloadHandlerEvent` 单数 + `IPayloadRegistrar` + `write`/`id`，见 [legacy-1.20-api.md](../legacy-1.20-api.md)）、Forge 1.13–1.20.6（`SimpleChannel`，见 [forge-1.20.1-api.md](../forge-1.20.1-api.md)）、Forge 1.12.2（`SimpleNetworkWrapper`，见 [forge-1.12.2-api.md](../forge-1.12.2-api.md)）
 
 ## 1. Payload 定义（common 源码集）
 

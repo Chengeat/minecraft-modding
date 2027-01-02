@@ -1,6 +1,6 @@
 # NeoForge API 要点
 
-这个文件用于平台为 NeoForge 时，提供入口、注册、双事件总线、元数据、DataGen 与网络 payload 的可运行骨架；适用版本为 1.21.4、1.21.8 与 26.x，旧版本差异见文末。
+这个文件用于平台为 NeoForge 时，提供入口、注册、双事件总线、元数据、DataGen 与网络 payload 的可运行骨架；适用版本为 1.20.5+（含 1.21.1–1.21.8）与 26.x。1.20.2–1.20.4 的旧形态（`META-INF/mods.toml`、`RegisterPayloadHandlerEvent`）见 [legacy-1.20-api.md](./legacy-1.20-api.md)；1.20.1 及更早见 platform-matrix 的路由表。
 
 ## 1. 模组入口 `@Mod`
 
@@ -23,7 +23,7 @@ public final class MyMod {
 }
 ```
 
-构造器注入 `IEventBus` 是 1.21+ 的推荐写法。旧教程中的 `FMLJavaModLoadingContext.get().getModEventBus()` 不要照搬。
+构造器注入 `IEventBus` 自 NeoForge 20.2 起成为推荐写法（含 1.21.x）。旧教程中的 `FMLJavaModLoadingContext.get().getModEventBus()` 是 Forge 与 NeoForge 20.1 的写法，不要照搬。
 
 ## 2. `DeferredRegister` 注册
 
@@ -103,7 +103,7 @@ public final class GameEvents {
 
 ## 4. `neoforge.mods.toml`
 
-路径：`src/main/resources/neoforge.mods.toml`
+路径：`src/main/resources/META-INF/neoforge.mods.toml`（NeoForge 20.5 起，仍在 `META-INF` 目录下；NeoForge 20.2–20.4 使用 `src/main/resources/META-INF/mods.toml`）。下方 `versionRange` 以 1.21.4 为例，按项目版本替换：1.20.5/1.20.6 对应 `[20.5,)` / `[20.6,)`，1.21.1 对应 `[21.1,)`。
 
 ```toml
 modLoader = "javafml"
@@ -159,7 +159,7 @@ public final class ModDataGenerators {
 
 1.21.1 / 1.21.4 使用单一 `GatherDataEvent`，通过 `event.includeClient()` / `event.includeServer()` 判断范围；两种写法与 provider 清单见 [datagen-and-assets.md](./datagen-and-assets.md)。运行任务：`./gradlew runData`。
 
-## 6. 网络 payload 注册（1.21.4+）
+## 6. 网络 payload 注册（20.5+ / 1.20.5+，含 1.21.x）
 
 ```java
 @SubscribeEvent
@@ -196,4 +196,4 @@ public static void registerPayloads(final RegisterPayloadHandlersEvent event) {
 
 ## 7. 版本核对清单
 
-1.20.2–1.20.4 返回 `RegistryObject<T>` 且网络 API 不同；1.21.1 使用 `RegisterPayloadHandlerEvent` / `IPayload` 旧网络 API；1.21.8+ DataGen 拆为两个子事件；26.x 沿用本文件主干但依赖坐标以新 MDK 为准。写代码前把 `minecraft_version` 与本节对照后再选片段。
+1.20.2–1.20.4（NeoForge 20.2/20.4）已有 `createBlocks` / `DeferredBlock` / `DeferredHolder`，但元数据仍是 `META-INF/mods.toml`，网络是 `RegisterPayloadHandlerEvent`（单数）+ `IPayloadRegistrar` + `write`/`id` 的第一版 payload API；1.20.5（20.5）起才是本文件的 `RegisterPayloadHandlersEvent`（复数）+ `PayloadRegistrar` + `StreamCodec`，1.21.1 / 1.21.4 / 1.21.8 沿用；1.20.5/1.20.6 的 `ResourceLocation` 仍可写 `new ResourceLocation(...)`，1.21 起只用 `fromNamespaceAndPath(...)`；1.21.8+ DataGen 拆为两个子事件；26.x 沿用本文件主干但依赖坐标以新 MDK 为准。写代码前把 `minecraft_version` 与本节对照后再选片段。

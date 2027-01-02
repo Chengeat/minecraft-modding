@@ -1,6 +1,6 @@
 # Fabric API 要点
 
-这个文件用于平台为 Fabric 时，提供入口点、注册、元数据、事件、DataGen、网络与 mixin 的可运行骨架；适用版本为 1.21.x 与 26.x，默认 Yarn 映射，Mojang 映射替换见 [version-migration.md](./version-migration.md)。
+这个文件用于平台为 Fabric 时，提供入口点、注册、元数据、事件、DataGen、网络与 mixin 的可运行骨架；适用版本为 1.20.5+（含 1.21.x）与 26.x，默认 Yarn 映射，Mojang 映射替换见 [version-migration.md](./version-migration.md)。Fabric 1.20.1–1.20.4 见 [legacy-1.20-api.md](./legacy-1.20-api.md)，1.18.2–1.19.4 见 [legacy-1.19-1.18-api.md](./legacy-1.19-1.18-api.md)，1.16.5 见 [legacy-1.16.5-api.md](./legacy-1.16.5-api.md)。
 
 ## 1. 入口点
 
@@ -65,6 +65,8 @@ public final class ModItems {
 ```
 
 方块注册用 `Registry.register(Registries.BLOCK, Identifier.of(MODID, path), new Block(FabricBlockSettings.create()...))`，同样在 `initialize()` 中调用。
+
+版本提醒：`Registries` 容器自 1.19.3 起才有（1.19.2 及更早是 `Registry`）；`Identifier.of(...)` 是 1.21 起的推荐写法（1.20.x 及更早用 `new Identifier(...)`）；`FabricBlockSettings.create()` 自 1.20 起才有（1.19.2 及更早是 `FabricBlockSettings.of(Material.X)`）。低版本按对应 legacy 文件写。
 
 Mojang 映射替换：`Registries` → `BuiltInRegistries`、`Identifier` → `ResourceLocation`、`Item.Settings` → `Item.Properties`、`FabricBlockSettings` → `BlockBehaviour.Properties`。
 
@@ -197,4 +199,4 @@ public abstract class ExampleMixin {
 
 ## 8. 版本核对清单
 
-1.20.4 及更早网络 API 完全不同；1.21.x 用本文件的 Yarn 名称；26.x 入口点与 DataGen 稳定，但 Loom 模板与默认映射可能变化，先读 `gradle.properties`。
+1.20.4 及更早的网络 API 完全不同（`PacketByteBuf` + `Identifier`，见 [legacy-1.20-api.md](./legacy-1.20-api.md) / [legacy-1.19-1.18-api.md](./legacy-1.19-1.18-api.md)）；1.20.5–1.21.x 用本文件的 Yarn 名称；26.x 入口点与 DataGen 稳定，但 Loom 模板与默认映射可能变化，先读 `gradle.properties`。1.16.5 的 `compatibilityLevel` 是 `JAVA_8`，1.18+ 是 `JAVA_17`。

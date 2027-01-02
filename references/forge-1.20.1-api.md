@@ -1,6 +1,6 @@
 # Forge 1.20.1 API 路径
 
-这个文件用于维护 Forge 1.20.1 模组，并说明它与 NeoForge 的关键差异，避免把 NeoForge 1.21+ 代码误用到 Forge 1.20.1。本文件只覆盖 1.20.1，不覆盖 1.20.2 之后的 Forge 分支。
+这个文件用于维护 Forge 1.20.1 模组，并说明它与 NeoForge 的关键差异，避免把 NeoForge 1.21+ 代码误用到 Forge 1.20.1。本文件只覆盖 1.20.1；其他 Forge 版本见 [legacy-1.20-api.md](./legacy-1.20-api.md)（1.20.2–1.20.6）、[legacy-1.19-1.18-api.md](./legacy-1.19-1.18-api.md)、[legacy-1.16.5-api.md](./legacy-1.16.5-api.md)、[forge-1.12.2-api.md](./forge-1.12.2-api.md)。
 
 ## 1. 与 NeoForge 的关键差异
 

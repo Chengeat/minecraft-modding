@@ -12,8 +12,12 @@
 | 添加 provider | `generator.addProvider(boolean, provider)` | `pack.addProvider(Factory)` | `generator.addProvider(boolean, provider)` |
 | Gradle 任务 | `runData` | `runDatagen` | `runData` |
 | 默认输出目录 | `src/generated/resources` | `src/main/generated` 或模板指定目录 | `src/generated/resources` |
+| Forge 1.16.5–1.20.1 | `GatherDataEvent`（mod 总线） | `@Mod.EventBusSubscriber(bus = MOD)` | `DataGenerator` | `generator.addProvider(boolean, provider)` | `runData` | `src/generated/resources` |
+| Forge 1.12.2 | 无 DataGen | — | — | — | — | 手写 `assets/<modid>/...` |
 
-**版本提示**：NeoForge 1.21.8 附近 `GatherDataEvent` 拆分为 `GatherDataEvent.Client` 与 `GatherDataEvent.Server` 两个子事件；1.21.1 / 1.21.4 使用单一 `GatherDataEvent`，通过 `event.includeClient()` / `event.includeServer()` 判断生成范围。写代码前先确认项目版本对应的事件类是否存在。
+**版本提示**：NeoForge 1.21.8 附近 `GatherDataEvent` 拆分为 `GatherDataEvent.Client` 与 `GatherDataEvent.Server` 两个子事件；1.21.1 / 1.21.4 与 NeoForge 1.20.5–1.20.6 使用单一 `GatherDataEvent`，通过 `event.includeClient()` / `event.includeServer()` 判断生成范围。写代码前先确认项目版本对应的事件类是否存在。
+
+**低版本提示**：1.12.2 **没有 DataGen**，blockstate / 模型 / 语言 / 配方 / 战利品表全部手写，且路径与 1.13+ 不同（配方与战利品表在 `assets/<modid>/` 下，语言是 `.lang`），见 [forge-1.12.2-api.md](./forge-1.12.2-api.md) 第 6 节。Forge 1.16.5–1.20.1 的 provider 构造器吃 `DataGenerator`（不是 `PackOutput`），`RecipeProvider` 的签名也随小版本变化，写前对照该版本 MDK；对应骨架见 [legacy-1.16.5-api.md](./legacy-1.16.5-api.md) 第 5 节与 [legacy-1.19-1.18-api.md](./legacy-1.19-1.18-api.md) 第 3.6 节。Fabric 1.16.5–1.20.4 的 `DataGeneratorEntrypoint` 签名与 1.21 不同，旧版本项目若未接入 `fabric-datagen`，按手写 JSON 处理并核对路径。
 
 ## 2. NeoForge 1.21.8+ 入口
 
@@ -187,6 +191,8 @@ public final class ModRecipeProvider extends RecipeProvider {
 
 只有以下情况允许手写：
 
+- 1.12.2 项目（该版本没有 DataGen），资源路径按 [forge-1.12.2-api.md](./forge-1.12.2-api.md) 第 6 节。
+- 项目未接入 DataGen 的旧版 Fabric 工程（1.16.5–1.20.4 常见）。
 - 纯数据包内容，不涉及 Java 注册表。
 - 第三方模组提供的资源格式，DataGen 无对应 provider。
 - 需要逐字节控制的特殊模型（如复杂 multipart）。

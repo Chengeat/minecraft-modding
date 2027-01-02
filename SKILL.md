@@ -1,6 +1,6 @@
 ---
 name: minecraft-modding
-description: Use this skill when creating, modifying, debugging, or porting Minecraft Java mods on NeoForge, Fabric, or Forge 1.20.1. Covers block/item registration, event and network sync, DataGen, crash triage, and version migration. English trigger phrases — "add a custom block", "my NeoForge mod crashes on startup", "port my Forge 1.20.1 mod to NeoForge 1.21.x", "make a Fabric client HUD", "add network sync to an item", "run DataGen to generate models", "payload decode failed". 中文触发场景："帮我加一个自定义方块""这个 NeoForge 模组启动就崩溃""把 Forge 1.20.1 的模组迁到 NeoForge 1.21.x""用 Fabric 做一个客户端 HUD""给物品加网络同步""跑一下 DataGen 生成模型""这个 payload 解码失败怎么查"。Applies whenever the task touches Java/Kotlin mod source, loader APIs, registries, mixins, or Gradle mod build config. Skip for pure data packs, Bukkit/Paper plugins, shell scripts, or JSON-only edits with no Java code.
+description: Use this skill when creating, modifying, debugging, or porting Minecraft Java mods on NeoForge, Fabric, or Forge, across MC 26.x, 1.21.x, and legacy lines 1.20.x, 1.19.x / 1.18.x, 1.16.5, and 1.12.2. Covers block/item registration, event and network sync, DataGen, crash triage, and version migration. English trigger phrases — "add a custom block", "my NeoForge mod crashes on startup", "port my Forge 1.20.1 mod to NeoForge 1.21.x", "make a Fabric client HUD", "add network sync to an item", "run DataGen to generate models", "payload decode failed", "fix my 1.16.5 Forge mod", "port my 1.19.2 Fabric mod", "update my 1.12.2 mod to 1.16.5". 中文触发场景："帮我加一个自定义方块""这个 NeoForge 模组启动就崩溃""把 Forge 1.20.1 的模组迁到 NeoForge 1.21.x""用 Fabric 做一个客户端 HUD""给物品加网络同步""跑一下 DataGen 生成模型""这个 payload 解码失败怎么查""修一下这个 1.16.5 的 Forge 模组""把 1.19.2 的 Fabric 模组升到 1.20.1""1.12.2 模组怎么迁到 1.16.5"。Applies whenever the task touches Java/Kotlin mod source, loader APIs, registries, mixins, or Gradle mod build config. Skip for pure data packs, Bukkit/Paper plugins, shell scripts, or JSON-only edits with no Java code.
 agent_created: true
 ---
 
@@ -8,20 +8,32 @@ agent_created: true
 
 ## 1. Overview and Platform Matrix
 
-This skill turns "identify platform and version → load the right reference on demand → implement a minimal vertical slice → build and verify" into a fixed workflow. Its main goal is to stop API guessing: NeoForge, Fabric, and Forge 1.20.1 share very similar class names, event buses, networking stacks, and mapping spaces, but their differences cause `ClassNotFoundException`, `NoSuchFieldError`, and startup crashes.
+This skill turns "identify platform and version → load the right reference on demand → implement a minimal vertical slice → build and verify" into a fixed workflow. Its main goal is to stop API guessing: NeoForge, Fabric, and Forge share very similar class names, event buses, networking stacks, and mapping spaces within one era, but differences across loaders and across version eras cause `ClassNotFoundException`, `NoSuchFieldError`, and startup crashes.
 
-| Platform | MC version | Java | Build system | Mappings | Metadata file | Status |
+| Platform | MC version | Java | Build system | Mappings | Metadata file (`src/main/resources/...`) | Status |
 |---|---|---|---|---|---|---|
-| NeoForge (current) | 26.1 / 26.2 (calendar versioning) | Java 21 | NeoForge MDK + Gradle (Groovy / Kotlin DSL) | Mojang official | `src/main/resources/neoforge.mods.toml` | Current mainline |
-| NeoForge (1.21.x) | 1.21.1 / 1.21.4 / 1.21.8 | Java 21 | NeoForge MDK + Gradle | Mojang official | `src/main/resources/neoforge.mods.toml` | Previous generation, widest ecosystem |
-| Fabric (current) | 26.1 / 26.2 | Java 21 | Fabric Template + Loom | Yarn (switchable to Mojang layered) | `src/main/resources/fabric.mod.json` | Current mainline |
-| Fabric (1.21.x) | 1.21.1 / 1.21.4 / 1.21.8 | Java 21 | Fabric Template + Loom | Yarn first | `src/main/resources/fabric.mod.json` | Previous generation, widest ecosystem |
-| Forge (legacy) | 1.20.1 | Java 17 | Forge MDK + Gradle | Mojang official (PFG) | `src/main/resources/META-INF/mods.toml` | Legacy maintenance branch |
+| NeoForge (current) | 26.1 / 26.2 (calendar versioning) | Java 21 | NeoForge MDK + Gradle (Groovy / Kotlin DSL) | Mojang official | `META-INF/neoforge.mods.toml` | Current mainline |
+| NeoForge (1.21.x) | 1.21.1 / 1.21.4 / 1.21.8 | Java 21 | NeoForge MDK + Gradle | Mojang official | `META-INF/neoforge.mods.toml` | Previous generation, widest ecosystem |
+| NeoForge (1.20.5–1.20.6) | 1.20.5 / 1.20.6 | Java 21 | NeoForge MDK (20.5.x / 20.6.x) | Mojang official | `META-INF/neoforge.mods.toml` | Bridge to 1.21 APIs |
+| NeoForge (1.20.2–1.20.4) | 1.20.2 / 1.20.4 | Java 17 | NeoForge MDK (20.2.x / 20.4.x) | Mojang official | `META-INF/mods.toml` | Early legacy; 1.20.4 still popular |
+| Fabric (current) | 26.1 / 26.2 | Java 21 | Fabric Template + Loom | Yarn (switchable to Mojang layered) | `fabric.mod.json` | Current mainline |
+| Fabric (1.21.x) | 1.21.1 / 1.21.4 / 1.21.8 | Java 21 | Fabric Template + Loom | Yarn first | `fabric.mod.json` | Previous generation, widest ecosystem |
+| Fabric (1.20.5–1.20.6) | 1.20.5 / 1.20.6 | Java 21 | Fabric Template + Loom 1.7+ | Yarn first | `fabric.mod.json` | Legacy bridge |
+| Fabric (1.20.1–1.20.4) | 1.20.1 / 1.20.4 | Java 17 | Fabric Template + Loom 1.4–1.6 | Yarn first | `fabric.mod.json` | Legacy |
+| Fabric (1.18.2–1.19.4) | 1.18.2 / 1.19.2 / 1.19.3 / 1.19.4 | Java 17 | Fabric Template + Loom | Yarn first | `fabric.mod.json` | Legacy |
+| Fabric (1.16.5) | 1.16.5 | Java 8 | Fabric Template + Loom | Yarn first | `fabric.mod.json` | Java 8 line |
+| Forge (legacy mainline) | 1.20.1 | Java 17 | Forge MDK + ForgeGradle 6 | Mojang official | `META-INF/mods.toml` | Largest Forge ecosystem |
+| Forge (1.20.2–1.20.6) | 1.20.2 / 1.20.4 / 1.20.6 | Java 17 / 17 / 21 | Forge MDK (48.x / 49.x / 50.x) | Mojang official | `META-INF/mods.toml` | Builds exist, tiny ecosystem; do not pick for new work |
+| Forge (1.18.2–1.19.4) | 1.18.2 / 1.19.2 / 1.19.4 | Java 17 | Forge MDK (40.x–45.x) | Mojang official | `META-INF/mods.toml` | Legacy |
+| Forge (1.16.5) | 1.16.5 | Java 8 | Forge MDK (36.2.x, ForgeGradle 4/5) | Mojang official or MCP snapshot | `META-INF/mods.toml` | Java 8 line |
+| Forge (1.12.2) | 1.12.2 | Java 8 | ForgeGradle 2.3 / 3.x (Forge 14.23.5.2859) | MCP (`stable_39` / snapshot) | `mcmod.info` | Ancient legacy; pre-1.13 rules |
+| Forge (1.21–1.21.5) | 1.21 – 1.21.5 | Java 21 | Forge MDK (51.x–55.x) | Mojang official | `META-INF/mods.toml` | Builds exist, small ecosystem; API details not verified per-version here |
 
 Additional rules:
 
 - Since 26.1 (2026-03), Minecraft Java Edition uses calendar version numbers. 26.x still follows the registration/networking/DataGen shape established in late 1.21.x, but mappings and some package names may change; **never assume 1.21.x code compiles unchanged on 26.x**.
-- This skill covers only Forge 1.20.1. Forge and NeoForge forked after 1.20.2, and 1.20.1 is the last widely used Forge path.
+- **Anything below 1.21 is a different era with its own reference file.** Pick it from the routing table in [platform-matrix.md](./references/platform-matrix.md) section 1: 1.20.x → [legacy-1.20-api.md](./references/legacy-1.20-api.md); 1.18.2–1.19.4 → [legacy-1.19-1.18-api.md](./references/legacy-1.19-1.18-api.md); 1.16.5 → [legacy-1.16.5-api.md](./references/legacy-1.16.5-api.md); 1.12.2 → [forge-1.12.2-api.md](./references/forge-1.12.2-api.md). Never derive low-version code by "deleting features" from a 1.21 snippet.
+- Forge exists beyond 1.20.1 (1.20.2–1.21.5), but its ecosystem is small and this skill only carries verified Forge API detail for 1.20.1, 1.16.5, 1.12.2 and (partially) 1.18.2–1.20.6. For Forge 1.20.2+ networking or 1.21.x, verify against Forge's own docs and sources.
 - Multi-loader projects such as Architectury contain several metadata files. Use `gradle.properties` keys `platform` / `enabled_platforms` and the subproject layout to identify them; see [platform-matrix.md](./references/platform-matrix.md).
 
 **Hard prerequisite: before writing any code, confirm the platform and version from `gradle.properties` or `build.gradle`.** Do not start implementing without reading those files, and never use "it looks like Fabric" as evidence.
@@ -62,6 +74,9 @@ When the boundary is unclear, run platform identification first: if the project 
 | "Write a command for a server plugin" | Skip | Bukkit / Paper ecosystem |
 | "My mod crashes on startup, check the log" | Use | Crash triage is in scope |
 | "Port Forge 1.20.1 to NeoForge" | Use | Cross-loader migration |
+| "Add a block to my 1.16.5 Forge mod" | Use | Legacy era: `AbstractBlock.Properties` + `DeferredRegister` + Java 8 |
+| "My 1.19.2 Fabric mod no longer compiles" | Use | Legacy Fabric: `Registry.BLOCK` vs `Registries.BLOCK` boundary at 1.19.3 |
+| "Port my 1.12.2 mod to 1.16.5" | Use | Cross-era migration; near rewrite, see version-migration 7.1 |
 | "Write a script to auto-restart my server" | Skip | Ops script |
 | "Generate a set of loot table JSON" | Depends | Use if produced by DataGen; skip if hand-written JSON only |
 
@@ -98,9 +113,10 @@ Decision priority (do not reorder):
 
 | Platform | Build fingerprint | Required metadata file | Common entry class |
 |---|---|---|---|
-| NeoForge | `net.neoforged.gradle.userdev` / `neoforge` plugin | `src/main/resources/neoforge.mods.toml` | Main class annotated with `@Mod` |
+| NeoForge | `net.neoforged.gradle.userdev` / `neoforge` plugin | `src/main/resources/META-INF/neoforge.mods.toml` (20.5+); `META-INF/mods.toml` for 20.2–20.4 | Main class annotated with `@Mod` |
 | Fabric | `fabric-loom` plugin | `src/main/resources/fabric.mod.json` | `entrypoints.main` / `client` in `fabric.mod.json` |
-| Forge 1.20.1 | `net.minecraftforge.gradle` plugin | `src/main/resources/META-INF/mods.toml` | Main class annotated with `@Mod` |
+| Forge 1.13–1.20.6 | `net.minecraftforge.gradle` plugin | `src/main/resources/META-INF/mods.toml` | Main class annotated with `@Mod` |
+| Forge 1.12.2 | ForgeGradle 2.3 / 3.x, `version = "1.12.2-14.23.5.2859"` | `src/main/resources/mcmod.info` (no `mods.toml`) | `@Mod(modid = ..., acceptedMinecraftVersions = "[1.12,1.13)")` |
 | Architectury | `architectury-plugin` + multiple subprojects | One set of the above files per subproject | Independent entry point per subproject |
 
 ### 3.4 Extract version information
@@ -114,14 +130,16 @@ Feed these values into every later decision: code snippets must match them. If a
 Write the conclusion in a fixed format and refer back to it at every step:
 
 ```text
-Platform: NeoForge / Fabric / Forge 1.20.1 / Architectury (multi-loader)
-MC version: <from minecraft_version>
-Loader version: <from loader_version / neoforge_version / fabric_loader_version>
-Mappings: <Yarn / Mojang official>
-Java: <17 / 21>
-Mod ID: <from mod_id>
+Platform: NeoForge / Fabric / Forge / Architectury (multi-loader)
+Era: 1.12.2 / 1.16.5 / 1.18-1.19 / 1.20.x / 1.21.x / 26.x
+MC version: <from minecraft_version / mc_version / build.gradle / mcmod.info>
+Loader version: <from loader_version / neoforge_version / neo_version / forge_version / fabric_loader_version>
+Mappings: <Yarn / Mojang official / MCP snapshot or stable_39>
+Java: <8 / 17 / 21>
+Mod ID: <from mod_id or metadata>
 Metadata file: <actual path that exists>
 Source sets: <main / main+client / common+platform subprojects>
+Reference file: <legacy-1.20-api.md / legacy-1.19-1.18-api.md / legacy-1.16.5-api.md / forge-1.12.2-api.md / neoforge-api.md / fabric-api.md>
 Evidence: <matched grep keyword or build plugin coordinate>
 ```
 
@@ -138,6 +156,10 @@ This table is the only bridge between SKILL.md and references/. Normally read on
 | NeoForge-specific API | Platform is NeoForge and you need entry/registration/event/DataGen/networking details | [neoforge-api.md](./references/neoforge-api.md) |
 | Fabric-specific API | Platform is Fabric and you need entry/registration/event/DataGen/networking/mixin details | [fabric-api.md](./references/fabric-api.md) |
 | Forge 1.20.1 path | Platform is Forge 1.20.1, or you need to distinguish it from NeoForge | [forge-1.20.1-api.md](./references/forge-1.20.1-api.md) |
+| 1.20.x legacy (Fabric 1.20.x / NeoForge 1.20.2–1.20.6 / Forge 1.20.2–1.20.6) | Project is on MC 1.20.1–1.20.6 and not Forge 1.20.1 | [legacy-1.20-api.md](./references/legacy-1.20-api.md) |
+| 1.19.x / 1.18.x legacy (Forge + Fabric) | Project is on MC 1.18.2–1.19.4 | [legacy-1.19-1.18-api.md](./references/legacy-1.19-1.18-api.md) |
+| 1.16.5 legacy (Forge + Fabric) | Project is on MC 1.16.5 (Java 8 line) | [legacy-1.16.5-api.md](./references/legacy-1.16.5-api.md) |
+| Forge 1.12.2 | Project is on MC 1.12.2 (pre-flattening, MCP, `mcmod.info`) | [forge-1.12.2-api.md](./references/forge-1.12.2-api.md) |
 | Registration patterns | Registering blocks/items and their companion resources | [registration-patterns.md](./references/registration-patterns.md) |
 | Networking and events | Implementing network sync or event subscriptions | [networking-and-events.md](./references/networking-and-events.md) |
 | DataGen and assets | Generating language/model/recipe/loot-table/tag data | [datagen-and-assets.md](./references/datagen-and-assets.md) |
@@ -158,6 +180,8 @@ The platform detection script is at [detect-platform.sh](./scripts/detect-platfo
 | Add a network packet | project-context → networking-and-events → platform API → payload template |
 | Startup crash | project-context → debugging-and-crash-triage → platform API |
 | Version port | platform-matrix → version-migration → project-context → platform API |
+| Legacy project (MC < 1.21) | platform-matrix → the era file (legacy-1.20 / legacy-1.19-1.18 / legacy-1.16.5 / forge-1.12.2) → project-context → registration-patterns / networking-and-events (for the cross-loader pattern only) |
+| Cross-era port (for example 1.12.2 → 1.16.5 → 1.20.1) | platform-matrix → version-migration §7 → project-context → target-era file |
 | DataGen generation | project-context → datagen-and-assets → platform API |
 | Multi-loader project | platform-matrix → project-context → each platform API and cross-loader topic file |
 
@@ -226,7 +250,7 @@ Completion: generated files map one-to-one to slice requirements, with no orphan
 
 ```bash
 ./gradlew build
-./gradlew runData        # NeoForge
+./gradlew runData        # NeoForge / Forge 1.13+ (not 1.12.2)
 ./gradlew runDatagen     # Fabric
 ./gradlew runClient
 ./gradlew runServer      # when dedicated-server validation is needed
@@ -251,17 +275,19 @@ Rollback is allowed only to a clearly identified previous step:
 Never violate the following:
 
 1. **Never write an API from memory.** Every class name, method signature, and package must be derived from the pinned version and mappings, or checked against this skill's references. When reference code disagrees with the project version, the project version wins.
-2. **Never mix registration APIs across MC versions.** `new ResourceLocation(...)` from 1.20.1 cannot be used in 1.21+; `ResourceLocation.fromNamespaceAndPath(...)` from 1.21+ cannot be used in 1.20.1.
-3. **Never apply NeoForge code to Forge 1.20.1.** Metadata files, event buses, networking stacks, and DeferredRegister factories all differ. Read [forge-1.20.1-api.md](./references/forge-1.20.1-api.md) first.
+2. **Never mix registration APIs across MC versions.** Boundaries that actually break compilation: `new ResourceLocation(...)` is valid up to 1.20.4 and stops being public at 1.20.5 (1.21+ uses `ResourceLocation.fromNamespaceAndPath(...)`); `DeferredBlock` / `DeferredItem` / `createBlocks` are NeoForge 1.20.2+ only (1.20.2–1.20.4 already have them; Forge never does); `Registry.BLOCK` (1.19.2 and earlier) vs `Registries.BLOCK` (1.19.3+ Yarn); `AbstractBlock.Properties` (1.16.5) vs `BlockBehaviour.Properties` (1.17+); `PacketBuffer` (1.16.5) vs `FriendlyByteBuf` (1.17+); `Item.Properties().tab(...)` removed at 1.19.3.
+3. **Never apply NeoForge code to Forge, or Forge code to NeoForge.** Metadata files, event buses, networking stacks, and DeferredRegister factories all differ. For Forge 1.20.1 read [forge-1.20.1-api.md](./references/forge-1.20.1-api.md); for Forge 1.16.5 / 1.12.2 read the era files.
 4. **Client-only code must never appear in common/server initialization paths.** Do not reference `MinecraftClient` / `Minecraft` instances, render classes, or GUI classes from common or server source sets. Use `@Environment(EnvType.CLIENT)`, `Dist.CLIENT`, or source-set isolation.
-5. **Never assume mapping spaces match.** Yarn and Mojang class/method names differ; read `mappings` in `gradle.properties` before choosing `Identifier` vs `ResourceLocation` or `getWorld()` vs `level()`.
+5. **Never assume mapping spaces match.** Yarn and Mojang class/method names differ; read `mappings` in `gradle.properties` before choosing `Identifier` vs `ResourceLocation` or `getWorld()` vs `level()`. In 1.12.2 / MCP-snapshot projects the method names also depend on the snapshot (`setTranslationKey` vs `setUnlocalizedName`).
 6. **Keep the server authoritative.** Treat every client payload as untrusted: validate ranges, permissions, and state before modifying the world. Never trust client-supplied coordinates, counts, or player identity.
-7. **Never touch the world or rendering on the Netty network thread.** NeoForge uses `context.enqueueWork(...)`; Fabric uses `context.server().execute(...)` / `context.client().execute(...)`.
-8. **Never skip DataGen and hand-write large amounts of JSON.** Hand-written resources drift from registry IDs; DataGen keeps IDs consistent and reproducible.
+7. **Never touch the world or rendering on the Netty network thread.** NeoForge 20.4 and earlier: `context.workHandler().submitAsync(...)`; NeoForge 20.5+: `context.enqueueWork(...)` (handlers run on the main thread by default); Forge: `ctx.get().enqueueWork(...)` and `setPacketHandled(true)`; Forge 1.12.2: `MinecraftServer.addScheduledTask(...)` / `Minecraft.getMinecraft().addScheduledTask(...)`; Fabric 1.20.5+: `context.server().execute(...)` / `context.client().execute(...)`.
+8. **Never skip DataGen and hand-write large amounts of JSON.** Hand-written resources drift from registry IDs; DataGen keeps IDs consistent and reproducible. Exception: 1.12.2 has no DataGen at all, and Fabric projects on 1.16.5 often do not wire it up — hand-write there, but verify paths against the era file.
 9. **Never "try a quick change" without observing logs.** Every edit must be backed by a specific error signature.
-10. **Never use deprecated APIs without a version note.** For example, pre-1.20.5 Fabric networking (`PacketByteBuf` + `Identifier`) is completely different from 1.20.5+ (`CustomPayload` + `StreamCodec`); old snippets must carry an explicit version range.
+10. **Never use deprecated APIs without a version note.** Examples: pre-1.20.5 Fabric networking (`PacketByteBuf` + `Identifier`) vs 1.20.5+ (`CustomPayload` + `StreamCodec`); NeoForge 20.4 networking (`RegisterPayloadHandlerEvent` + `IPayloadRegistrar`) vs 20.5+ (`RegisterPayloadHandlersEvent` + `PayloadRegistrar`); Forge `SimpleChannel` (1.13–1.20.6) vs 1.12.2 `SimpleNetworkWrapper`. Old snippets must carry an explicit version range.
 11. **Never edit this skill's reference files to fit one project.** Put project-specific conclusions in project memory; keep references platform-general.
 12. **Never overwrite an existing similar implementation.** Read existing code and modify incrementally unless the user explicitly asks for a rewrite.
+13. **Never approximate a legacy version by its neighbor.** The real breakpoints are 1.12.2 → 1.13, 1.16.5 → 1.17, 1.19.2 → 1.19.3, 1.20.1 → 1.20.2 (NeoForge registry rework), 1.20.4 → 1.20.5 (Java 21, data components, `StreamCodec`, `neoforge.mods.toml`) and 1.21.x → 26.x. Check which side of the boundary the project is on before copying any snippet.
+14. **Never give a 1.12.2 or 1.16.5 project modern Java or modern resource layout.** 1.12.2 / 1.16.5 compile with Java 8 (no `record`, `var`, `List.of`); 1.12.2 uses `assets/<modid>/recipes/`, `assets/<modid>/loot_tables/`, `lang/en_us.lang`, `textures/blocks/` and `textures/items/`, `mcmod.info` and `@SideOnly(Side.CLIENT)`. 1.16.5 uses the modern `data/` layout but the 1.16 class names.
 
 ### 6.1 Typical consequences of violations
 
@@ -272,6 +298,8 @@ Never violate the following:
 | NeoForge code in Forge 1.20.1 | Metadata parse failure, launch rejected |
 | Client code in common path | `NoClassDefFoundError` on dedicated server |
 | Mixed mapping spaces | Global compile errors; fixing piecemeal introduces new ones |
+| Legacy era approximated from 1.21 snippets | Missing classes (`DeferredBlock`, `CustomPayload`, `DataComponentType`) or wrong package names; dozens of compile errors |
+| Java 17/21 features in 1.12.2 or 1.16.5 | `UnsupportedClassVersionError` / `invalid source release` at build time |
 | Client payload mutating the world | Cheat exploits, corrupted world state |
 | World access on the network thread | Concurrent modification exceptions, random crashes |
 | Skipping DataGen for hand-written JSON | ID drift, missing resources |
@@ -288,6 +316,10 @@ After every Minecraft major release, update this skill using the checklist below
 | [neoforge-api.md](./references/neoforge-api.md) | Registration factories, event buses, DataGen, payload registration signatures | When NeoForge changes APIs |
 | [fabric-api.md](./references/fabric-api.md) | Entrypoints, Loom config, networking and DataGen APIs | Major Fabric API releases |
 | [forge-1.20.1-api.md](./references/forge-1.20.1-api.md) | Extend only when adding a Forge branch; keep 1.20.1 content unchanged | When adding a Forge version |
+| [legacy-1.20-api.md](./references/legacy-1.20-api.md) | Fabric 1.20.x, NeoForge 20.2/20.4/20.6, Forge 48–50 boundaries and Java/Java-21 switch | When 1.20.x APIs or NeoForge 20.x behavior changes |
+| [legacy-1.19-1.18-api.md](./references/legacy-1.19-1.18-api.md) | Forge 40.x–45.x, Fabric 1.18.2–1.19.4, 1.19.3 registry/tab break | When adding a 1.18/1.19 branch |
+| [legacy-1.16.5-api.md](./references/legacy-1.16.5-api.md) | Forge 36.2.x, Fabric 1.16.5, Java 8 constraints, 1.16→1.17 renames | When adding a 1.16.5 branch |
+| [forge-1.12.2-api.md](./references/forge-1.12.2-api.md) | ForgeGradle 2.3/3.x, MCP names, `mcmod.info`, pre-1.13 resource layout | When adding a 1.12.2 branch |
 | [version-migration.md](./references/version-migration.md) | Add a source → target version breakage list | Every MC major version |
 | [registration-patterns.md](./references/registration-patterns.md) | New registry object types, companion resource requirements | When adding a registration type |
 | [networking-and-events.md](./references/networking-and-events.md) | Payload size limits, thread model, event class changes | When networking changes |

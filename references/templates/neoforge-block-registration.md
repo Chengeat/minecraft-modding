@@ -3,7 +3,7 @@
 这个模板提供 NeoForge 下方块 + 方块物品 + 创造模式标签页的最小可运行骨架，可直接复制后替换 `example_mod` 与 `example_block`。
 
 **适用平台**：NeoForge
-**适用 MC 版本**：1.21.4 / 1.21.8 / 26.x（1.21.1 需核对 DeferredRegister 与 DataGen 签名）
+**适用 MC 版本**：1.20.5 – 1.21.8 与 26.x（1.20.5–1.20.6 与 1.21.x 同形，只需把元数据路径与 `ResourceLocation` 写法按 [legacy-1.20-api.md](../legacy-1.20-api.md) 核对；1.20.2–1.20.4 的旧形态见同一文件）
 
 ## 1. 主类
 
