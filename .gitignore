@@ -1,0 +1,53 @@
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+desktop.ini
+
+# IDE and editor
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+*.swp
+*.swo
+
+# Gradle and build output
+.gradle/
+build/
+out/
+bin/
+!gradle/wrapper/gradle-wrapper.jar
+
+# Minecraft development runtime artifacts
+run/
+run-client/
+run-server/
+logs/
+crash-reports/
+*.log
+
+# Python tooling (for helper scripts)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Packaging output
+dist/
+*.zip
+*.tar.gz
+
+# Temporary and backup files
+*.tmp
+*.bak
+*~
+
+# AI Agent
+.codex
+.workbuddy-ai
+.trae-*
+# Local git backup directory
+.git_backup/
